@@ -2,11 +2,29 @@
 
 PortPulse is a local data engineering demo for Finnish port-call ETAs. It collects live Portnet observations, generates a deterministic synthetic ETA dataset, stores both in PostgreSQL, builds dbt analytics, and displays results in Metabase. Kafka CDC is a separate simulated workflow.
 
+## Portfolio at a glance
+
+PortPulse demonstrates how logistics data can be collected, validated and transformed into useful ETA and pipeline-quality reporting. It separates real observations from deterministic synthetic data and from the optional simulated change-data-capture (CDC) workflow.
+
+| Data flow | What it demonstrates |
+| --- | --- |
+| Digitraffic / Portnet → PostgreSQL → dbt → Metabase | Live API observations and latest reported ETAs; coverage varies by run. |
+| Synthetic generator → PostgreSQL → dbt → Metabase | Repeatable validation, duplicate handling, ETA revisions and data-quality metrics for 1,000 fictional calls by default. |
+| Simulated PostgreSQL changes → Debezium / Kafka → bounded consumer → dbt | A separate CDC demonstration with create, update and delete events; not a live port traffic stream. |
+
+Airflow orchestrates ingestion and analytics. Docker Compose provides a local environment; Metabase uses a restricted reader role. ETA revisions do not establish actual arrival delays or forecast accuracy.
+
+**Explore:** [architecture](ARCHITECTURE.md) · [live dashboard](docs/images/windows-docker-2026-11-20/metabase-portnet-overview.png) · [synthetic dashboard](docs/images/windows-docker-2026-11-20/metabase-synthetic-eta.png) · [CDC guide](docs/streaming_cdc.md) · [verification evidence](docs/acceptance_evidence_2026-11-22.md).
+
+**Verification status:** the documented test baseline is 86 passing tests and 21 passing subtests. The Windows Docker demonstration and existing-stack repeat-run checks are recorded; full isolated clean-clone acceptance remains pending. See [acceptance status](#acceptance-status).
+
 ## Install and start
 
-Prerequisites are Git, Docker Engine or Docker Desktop with Linux containers, and Docker Compose v2. On Windows, use PowerShell with Docker Desktop and Linux containers; WSL 2 is also supported with Docker Desktop integration. A Bash-compatible terminal is required only for the Bash instructions below. The project has no published minimum CPU or memory requirement; Docker needs resources for Airflow, PostgreSQL, Metabase, Kafka, and Kafka Connect together. Internet access is needed to clone the private personal repository, pull images, and fetch live data from Digitraffic. Services bind to localhost on Airflow 8080, Metabase 3000, PostgreSQL 5432, and Kafka Connect 8083. Kafka is internal to Compose.
+Prerequisites are Git, Docker Engine or Docker Desktop with Linux containers, and Docker Compose v2. On Windows, use PowerShell with Docker Desktop and Linux containers; WSL 2 is also supported with Docker Desktop integration. A Bash-compatible terminal is required only for the Bash instructions below. The project has no published minimum CPU or memory requirement; Docker needs resources for Airflow, PostgreSQL, Metabase, Kafka, and Kafka Connect together. Internet access is needed to clone the public personal repository, pull images, and fetch live data from Digitraffic. Services bind to localhost on Airflow 8080, Metabase 3000, PostgreSQL 5432, and Kafka Connect 8083. Kafka is internal to Compose.
 
-The personal GitHub repository is private. You need authorized access to clone it. The DCI mirror is an alternative repository and may also require access.
+The personal GitHub repository is public. The DCI mirror is an alternative repository and may require authorized access.
+
+**Local demo only:** the included example credentials are intentionally non-production defaults. Never reuse them in another environment. Keep real credentials in an untracked local `.env`, retain localhost-only bindings, and do not expose or port-forward services (including Kafka Connect) to an untrusted network. This repository does not provide production deployment hardening.
 
 ### Windows PowerShell with Docker Desktop
 
@@ -59,7 +77,7 @@ git clone https://github.com/aminnkhann/portpulse.git portpulse
 cd portpulse
 ```
 
-The personal repository is private and needs authorized access. For the DCI mirror, use this clone command instead:
+For the DCI mirror (authorized access may be required), use this clone command instead:
 
 ```bash
 git clone https://github.com/dci-fbw-dataeng-python-25-a/amin-final-project.git portpulse

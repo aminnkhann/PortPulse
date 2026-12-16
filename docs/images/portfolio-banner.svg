@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-labelledby="t d">
+<title id="t">PortPulse</title><desc id="d">Finnish maritime ETA analytics. Live observations  /  Synthetic data  /  Simulated CDC</desc>
+<rect x="1" y="1" width="1198" height="258" rx="16" fill="#10243a" stroke="#44627a" stroke-width="2"/>
+<rect x="46" y="36" width="5" height="188" rx="2.5" fill="#57c9c4"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="74" y="61" fill="#83d8d2" font-size="15" font-weight="700" letter-spacing="2">DATA ENGINEERING + LOGISTICS ANALYTICS</text>
+<text x="72" y="122" fill="#ffffff" font-size="49" font-weight="700">PortPulse</text>
+<text x="74" y="163" fill="#e1edf3" font-size="29" font-weight="500">Finnish maritime ETA analytics</text>
+<text x="74" y="206" fill="#b4cad8" font-size="20">Live observations  /  Synthetic data  /  Simulated CDC</text>
+</g>
+<rect x="888" y="26" width="270" height="208" rx="12" fill="#132c40" stroke="#33536b"/>
+<g stroke="#57c9c4" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M923 141h193l-25 34H949z"/><path d="M958 141V94h115v47M979 94V67h72v27M998 67V43M920 193q22-13 44 0t44 0t44 0t44 0"/></g><g fill="#57c9c4"><rect x="970" y="106" width="17" height="20" rx="2"/><rect x="994" y="106" width="17" height="20" rx="2"/><rect x="1018" y="106" width="17" height="20" rx="2"/><rect x="1042" y="106" width="17" height="20" rx="2"/></g>
+</svg>

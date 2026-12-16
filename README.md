@@ -1,12 +1,32 @@
-# PortPulse
+![PortPulse — Finnish maritime ETA analytics](docs/images/portfolio-banner.svg)
 
 PortPulse is a local data engineering demo for Finnish port-call ETAs. It collects live Portnet observations, generates a deterministic synthetic ETA dataset, stores both in PostgreSQL, builds dbt analytics, and displays results in Metabase. Kafka CDC is a separate simulated workflow.
 
+[Overview](#portfolio-at-a-glance) · [Architecture](ARCHITECTURE.md) · [Quick start](#install-and-start) · [Test suite](#running-the-complete-test-suite-with-uv-86-tests) · [Verification](#reproduce-and-verify-the-results)
+
+## Portfolio at a glance
+
+PortPulse demonstrates how logistics data can be collected, validated and transformed into useful ETA and pipeline-quality reporting. It separates real observations from deterministic synthetic data and from the optional simulated change-data-capture (CDC) workflow.
+
+| Data flow | What it demonstrates |
+| --- | --- |
+| Digitraffic / Portnet → PostgreSQL → dbt → Metabase | Live API observations and latest reported ETAs; coverage varies by run. |
+| Synthetic generator → PostgreSQL → dbt → Metabase | Repeatable validation, duplicate handling, ETA revisions and data-quality metrics for 1,000 fictional calls by default. |
+| Simulated PostgreSQL changes → Debezium / Kafka → bounded consumer → dbt | A separate CDC demonstration with create, update and delete events; not a live port traffic stream. |
+
+Airflow orchestrates ingestion and analytics. Docker Compose provides a local environment; Metabase uses a restricted reader role. ETA revisions do not establish actual arrival delays or forecast accuracy.
+
+**Explore:** [architecture](ARCHITECTURE.md) · [live dashboard](docs/images/windows-docker-2026-11-20/metabase-portnet-overview.png) · [synthetic dashboard](docs/images/windows-docker-2026-11-20/metabase-synthetic-eta.png) · [CDC guide](docs/streaming_cdc.md) · [verification evidence](docs/acceptance_evidence_2026-11-22.md).
+
+**Verification status:** the documented test baseline is 86 passing tests and 21 passing subtests. The Windows Docker demonstration and existing-stack repeat-run checks are recorded; full isolated clean-clone acceptance remains pending. See [acceptance status](#acceptance-status).
+
 ## Install and start
 
-Prerequisites are Git, Docker Engine or Docker Desktop with Linux containers, and Docker Compose v2. On Windows, use PowerShell with Docker Desktop and Linux containers; WSL 2 is also supported with Docker Desktop integration. A Bash-compatible terminal is required only for the Bash instructions below. The project has no published minimum CPU or memory requirement; Docker needs resources for Airflow, PostgreSQL, Metabase, Kafka, and Kafka Connect together. Internet access is needed to clone the private personal repository, pull images, and fetch live data from Digitraffic. Services bind to localhost on Airflow 8080, Metabase 3000, PostgreSQL 5432, and Kafka Connect 8083. Kafka is internal to Compose.
+Prerequisites are Git, Docker Engine or Docker Desktop with Linux containers, and Docker Compose v2. On Windows, use PowerShell with Docker Desktop and Linux containers; WSL 2 is also supported with Docker Desktop integration. A Bash-compatible terminal is required only for the Bash instructions below. The project has no published minimum CPU or memory requirement; Docker needs resources for Airflow, PostgreSQL, Metabase, Kafka, and Kafka Connect together. Internet access is needed to clone the public personal repository, pull images, and fetch live data from Digitraffic. Services bind to localhost on Airflow 8080, Metabase 3000, PostgreSQL 5432, and Kafka Connect 8083. Kafka is internal to Compose.
 
-The personal GitHub repository is private. You need authorized access to clone it. The DCI mirror is an alternative repository and may also require access.
+The personal GitHub repository is public. The DCI mirror is an alternative repository and may require authorized access.
+
+**Local demo only:** the included example credentials are intentionally non-production defaults. Never reuse them in another environment. Keep real credentials in an untracked local `.env`, retain localhost-only bindings, and do not expose or port-forward services (including Kafka Connect) to an untrusted network. This repository does not provide production deployment hardening.
 
 ### Windows PowerShell with Docker Desktop
 
@@ -59,7 +79,7 @@ git clone https://github.com/aminnkhann/portpulse.git portpulse
 cd portpulse
 ```
 
-The personal repository is private and needs authorized access. For the DCI mirror, use this clone command instead:
+For the DCI mirror (authorized access may be required), use this clone command instead:
 
 ```bash
 git clone https://github.com/dci-fbw-dataeng-python-25-a/amin-final-project.git portpulse
@@ -84,14 +104,14 @@ docker compose ps -a
 
 The first build can take several minutes. Re-run docker compose ps -a while services initialize. The db, metabase, kafka, and kafka-connect services should become healthy; airflow should be running. The one-shot services bi-setup, cdc-topic-setup, cdc-setup, and kafka-volume-init should show Exited (0). If any service or setup job fails, use the diagnostics in [Troubleshooting](#troubleshooting).
 
-Open [Airflow](http://localhost:8080) and sign in with admin / admin unless changed in .env. Open the DAG list, find portpulse_full_pipeline, and use the play/trigger action. Wait for all four tasks to show Success:
+Open [Airflow](http://localhost:8080) and sign in using the local credentials configured in Compose or your `.env` overrides. Open the DAG list, find portpulse_full_pipeline, and use the play/trigger action. Wait for all four tasks to show Success:
 
 - fetch_real_portnet
 - generate_synthetic_eta
 - ingest_synthetic_eta
 - build_analytics
 
-The default Portnet window is seven dates: the DAG run's UTC date and the preceding six dates. Digitraffic responses vary, and a run may have no eligible ETA observations. The synthetic branch uses the default 1,000-call seed-42 dataset. dbt runs after both ingestion branches complete. Open [Metabase](http://localhost:3000); default local sign-in is admin@example.test / portpulse-local-demo-2026 unless changed in .env.
+The default Portnet window is seven dates: the DAG run's UTC date and the preceding six dates. Digitraffic responses vary, and a run may have no eligible ETA observations. The synthetic branch uses the default 1,000-call seed-42 dataset. dbt runs after both ingestion branches complete. Open [Metabase](http://localhost:3000); sign in using the local Metabase credentials configured in Compose or your `.env` overrides.
 
 ## Running the Complete Test Suite with uv (86 Tests)
 
@@ -121,12 +141,13 @@ The verified baseline was **68 passed, 18 skipped**. The skipped tests need the 
 
 ### C. Start an isolated PostgreSQL test database
 
-Set the test-only port and local credentials. The defaults match the repository's local demo credentials; set these variables to your chosen test credentials before continuing if you override them:
+Set the test-only port and local credentials. Choose test-only credentials (URL-safe characters for the PostgreSQL password used in the test connection URL). For an existing isolated test volume, use its existing password; changing an environment variable does not reset an initialized database. Enter the credentials interactively so they are not included in the documented commands:
 
 ```bash
 export POSTGRES_PORT=15432
-export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-admin}"
-export METABASE_DB_PASSWORD="${METABASE_DB_PASSWORD:-portpulse-local-reader}"
+read -rsp "Test PostgreSQL password: " POSTGRES_PASSWORD; echo
+read -rsp "Test Metabase reader password: " METABASE_DB_PASSWORD; echo
+export POSTGRES_PASSWORD METABASE_DB_PASSWORD
 ```
 
 Start only the database under a separate Compose project:
@@ -164,17 +185,17 @@ The role can read analytics marts but cannot read source tables or modify data. 
 
 ### E. Run all 86 tests
 
-With the local demo credentials, point both integrations at the isolated test server and run pytest:
+Using the test-only credentials exported in section C, point both integrations at the isolated test server and run pytest:
 
 ```bash
-PORTPULSE_TEST_DATABASE_URL="postgresql://portpulse:admin@127.0.0.1:15432/portpulse" \
+PORTPULSE_TEST_DATABASE_URL="postgresql://portpulse:${POSTGRES_PASSWORD}@127.0.0.1:15432/portpulse" \
 METABASE_TEST_HOST=127.0.0.1 \
 METABASE_TEST_PORT=15432 \
-METABASE_DB_PASSWORD=portpulse-local-reader \
+METABASE_DB_PASSWORD="$METABASE_DB_PASSWORD" \
 uv run pytest -v
 ```
 
-If you override the local test credentials or host port, change the corresponding values in this command too. `METABASE_DB_PASSWORD` must match the password set for `metabase_reader`. The recorded result was:
+If you override the test host port, change the corresponding values in this command too. `METABASE_DB_PASSWORD` must match the password set for `metabase_reader`. The recorded result was:
 
 ```text
 86 passed, 21 subtests passed in 17.41s
